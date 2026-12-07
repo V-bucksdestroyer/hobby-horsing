@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>HobbyHorse Arena – Judge Challenge & Community Ranking</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        arena: {
+                            950: '#070A12',
+                            900: '#0B0F19',
+                            850: '#111726',
+                            800: '#161E31',
+                            700: '#1E293B',
+                            600: '#334155'
+                        },
+                        gold: {
+                            400: '#FBBF24',
+                            500: '#F59E0B',
+                            600: '#D97706'
+                        },
+                        emerald: {
+                            400: '#34D399',
+                            500: '#10B981',
+                            600: '#059669'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            max-width: 100vw;
+            overflow-x: hidden;
+            background-color: #0B0F19;
+            color: #F1F5F9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .glass-panel {
+            background: rgba(22, 30, 49, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-header {
+            background: rgba(11, 15, 25, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .star-pill {
+            transition: all 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .star-pill:active {
+            transform: scale(0.92);
+        }
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-entry {
+            animation: slideUpFade 0.32s ease-out forwards;
+        }
+        /* Versteckt Scrollbars bei horizontalen Filter-Leisten, bleibt aber scrollbar */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-gold-500/30 selection:text-gold-400">
+
+    <!-- ===================================================================== -->
+    <!-- STICKY TOP NAVIGATION (100% RESPONSIVE)                               -->
+    <!-- ===================================================================== -->
+    <header class="glass-header sticky top-0 z-40 w-full">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+            <!-- Brand Logo -->
+            <button onclick="switchTab('game')" class="flex items-center gap-2.5 text-left min-w-0 focus:outline-none group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-arena-950 flex items-center justify-center shadow-lg shadow-gold-500/20 shrink-0 group-hover:scale-105 transition">
+                    <i class="fa-solid fa-horse-head text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white truncate">HobbyHorse Arena</span>
+                        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Live
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 truncate">Judge Game & Community Ranking</p>
+                </div>
+            </button>
+
+            <!-- Live Sync Badge + Quick Add -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-arena-800 border border-white/5 text-[11px] text-slate-300">
+                    <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="dbStatusText">Cloud aktiv</span>
+                </div>
+                <button onclick="switchTab('add')" class="px-3 py-2 sm:px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-arena-950 font-bold text-xs sm:text-sm shadow-md shadow-emerald-500/15 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Hinzufügen</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Haupt-Tab-Leiste (Perfekt auf Mobile & Desktop) -->
+        <nav class="max-w-6xl mx-auto px-3 sm:px-6 pb-2.5">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 p-1 rounded-2xl bg-arena-950/90 border border-white/10">
+                <button id="tab-btn-game" onclick="switchTab('game')" class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition bg-gradient-to-r from-gold-500 to-gold-600 text-arena-950 shadow-md">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span class="truncate">Judge-Spiel</span>
+                </button>
+                <button id="tab-btn-ranking" onclick="switchTab('ranking')" class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition text-slate-300 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-trophy text-gold-400"></i>
+                    <span class="truncate">Ranking (<span id="navTotalCount">16</span>)</span>
+                </button>
+                <button id="tab-btn-add" onclick="switchTab('add')" class="tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition text-slate-300 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-video text-emerald-400"></i>
+                    <span class="truncate">Neu eintragen</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT CONTAINER                                                -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-7">
+
+        <!-- ================================================================= -->
+        <!-- ANSICHT 1: DAS INTERAKTIVE "JUDGE CHALLENGE" RATE-SPIEL           -->
+        <!-- ================================================================= -->
+        <section id="view-game" class="space-y-5 animate-entry">
+            <!-- Kompakter Spiel-Header mit Streak & Statistik -->
+            <div class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold-500/15 text-gold-400 border border-gold-500/30 text-[11px] font-bold uppercase tracking-wider mb-1">
+                        <i class="fa-solid fa-gavel"></i> Judge Challenge
+                    </div>
+                    <h1 class="font-display text-lg sm:text-2xl font-extrabold text-white leading-tight">
+                        Video ansehen, 5 Kriterien bewerten & Community schlagen!
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                        Schau dir den Ritt direkt im Player an, vergib 1–10 Sterne und prüfe, wie nah dein Urteil am Schnitt liegt.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                    <div class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-center">
+                        <div class="text-base sm:text-lg font-extrabold text-gold-400" id="gamePlayedCount">0</div>
+                        <div class="text-[10px] text-slate-400 uppercase font-semibold">Bewertet</div>
+                    </div>
+                    <div class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-center">
+                        <div class="text-base sm:text-lg font-extrabold text-emerald-400" id="gameAvgAccuracy">–%</div>
+                        <div class="text-[10px] text-slate-400 uppercase font-semibold">Trefferquote</div>
+                    </div>
+                    <button onclick="loadNextGameAthlete(true)" class="px-3 py-2.5 rounded-xl bg-arena-700 hover:bg-arena-600 text-white text-xs font-bold transition flex items-center gap-1.5" title="Anderes Video laden">
+                        <i class="fa-solid fa-shuffle"></i>
+                        <span class="hidden md:inline">Überspringen</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Haupt-Grid: Links Video-Player, Rechts 5-Kriterien-Bewertung / Vergleich -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                
+                <!-- LINKE SPALTE (7 Spalten): Eingebettetes YouTube-Video & Athleten-Steckbrief -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl">
+                        <!-- Athleten-Kopfzeile über dem Video -->
+                        <div class="p-3.5 sm:p-4 bg-arena-900/90 border-b border-white/10 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <img id="gameAthleteImg" src="" alt="Hobbyhorser" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-white/15 shrink-0 bg-arena-800">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <h2 id="gameAthleteName" class="font-display font-extrabold text-base sm:text-lg text-white truncate">Lade Teilnehmer...</h2>
+                                        <span id="gameAthleteLevelBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-gold-500/20 text-gold-400">Level</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-xs text-slate-400 truncate">
+                                        <span id="gameAthleteCountry">🇩🇪 DE</span>
+                                        <span>•</span>
+                                        <span id="gameAthleteSpecialty" class="truncate">Disziplin</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <a id="gameYoutubeExternal" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                                <i class="fa-brands fa-youtube"></i>
+                                <span class="hidden sm:inline">YouTube</span>
+                            </a>
+                        </div>
+
+                        <!-- Direkt eingebettetes YouTube-Video (16:9 Responsive) -->
+                        <div class="relative w-full aspect-video bg-black">
+                            <iframe id="gameYoutubeIframe"
+                                class="w-full h-full border-0"
+                                src=""
+                                title="Hobbyhorsing Performance Video"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+
+                        <!-- Hinweis & Video-Beschreibung -->
+                        <div class="p-3.5 sm:p-4 bg-arena-850/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-300">
+                            <p id="gameAthleteBio" class="leading-relaxed text-slate-300 flex-1">Beschreibung wird geladen...</p>
+                            <a id="gameYoutubeDirectFallback" href="#" target="_blank" rel="noopener noreferrer" class="text-gold-400 hover:text-gold-300 font-semibold underline underline-offset-2 shrink-0">
+                                Falls Video blockiert: Direkt auf YouTube öffnen ↗
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Schnellauswahl: Direkt einen bestimmten Teilnehmer ins Spiel laden -->
+                    <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Schnellauswahl aus allen 16+ Teilnehmern:</span>
+                            <span class="text-[11px] text-slate-500">Tippen zum Laden</span>
+                        </div>
+                        <div id="gameQuickRoster" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                            <!-- Wird dynamisch befüllt -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECHTE SPALTE (5 Spalten): 5-Kriterien-Bewertung ODER Vergleichs-Ergebnis -->
+                <div class="lg:col-span-5">
+                    
+                    <!-- ZUSTAND A: BEWERTUNGS-FORMULAR (1-10 STERNE PRO KRITERIUM) -->
+                    <div id="gameRatingCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                            <div>
+                                <h3 class="font-display font-extrabold text-base sm:text-lg text-white">Dein Richter-Urteil</h3>
+                                <p class="text-xs text-slate-400">Vergib 1 bis 10 Sterne in den 5 Kriterien</p>
+                            </div>
+                            <div class="px-3 py-1.5 rounded-xl bg-arena-950 border border-gold-500/30 text-right">
+                                <span class="text-[10px] uppercase font-bold text-slate-400 block">Dein Schnitt</span>
+                                <span id="gameLiveAvg" class="text-lg font-extrabold text-gold-400">7.0</span><span class="text-xs text-slate-400">/10</span>
+                            </div>
+                        </div>
+
+                        <!-- Die 5 Kriterien (Kompaktes 2x5 Grid pro Kriterium -> 100% passend auf 360px Handy!) -->
+                        <div id="gameCriteriaInputs" class="space-y-3">
+                            <!-- Wird per JS generiert -->
+                        </div>
+
+                        <button id="gameSubmitBtn" onclick="submitGameJudgment()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 active:scale-[0.99] text-arena-950 font-extrabold text-sm sm:text-base shadow-lg shadow-gold-500/20 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check-double"></i>
+                            <span>Bewertung abgeben & Vergleichen</span>
+                        </button>
+                    </div>
+
+                    <!-- ZUSTAND B: VERGLEICHS-AUSWERTUNG NACH DEM BEWERTEN -->
+                    <div id="gameResultCard" class="hidden glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xl space-y-4 border border-emerald-500/30 animate-entry">
+                        <div class="text-center p-4 rounded-2xl bg-gradient-to-b from-emerald-500/15 to-arena-900 border border-emerald-500/25">
+                            <div id="resultBadgeText" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-extrabold uppercase tracking-wider mb-2">
+                                <i class="fa-solid fa-bullseye"></i> Meister-Richter!
+                            </div>
+                            <div class="text-3xl sm:text-4xl font-display font-extrabold text-white mb-1">
+                                <span id="resultMatchPercent">92</span>% Übereinstimmung
+                            </div>
+                            <p id="resultSummaryText" class="text-xs sm:text-sm text-slate-300">
+                                Deine Bewertung wurde gespeichert und ins Live-Ranking eingerechnet!
+                            </p>
+                        </div>
+
+                        <!-- Gegenüberstellung Gesamt -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="p-3 rounded-2xl bg-arena-900 border border-gold-500/30 text-center">
+                                <div class="text-[11px] font-bold uppercase text-gold-400">Dein Urteil</div>
+                                <div class="text-2xl font-extrabold text-white mt-0.5"><span id="resultUserOverall">8.0</span> <span class="text-xs text-slate-400">/10</span></div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-arena-900 border border-emerald-500/30 text-center">
+                                <div class="text-[11px] font-bold uppercase text-emerald-400">Community-Schnitt</div>
+                                <div class="text-2xl font-extrabold text-white mt-0.5"><span id="resultCommOverall">8.4</span> <span class="text-xs text-slate-400">/10</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Kriterium-für-Kriterium Vergleich -->
+                        <div class="space-y-2.5">
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Vergleich in allen 5 Kriterien:</div>
+                            <div id="resultCriteriaBreakdown" class="space-y-2">
+                                <!-- Per JS gefüllt -->
+                            </div>
+                        </div>
+
+                        <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+                            <button onclick="loadNextGameAthlete(false)" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-arena-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                                <span>Nächster Hobbyhorser</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                            <button onclick="switchTab('ranking')" class="py-3 px-4 rounded-2xl bg-arena-800 hover:bg-arena-700 text-white font-bold text-xs sm:text-sm border border-white/10 transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-trophy text-gold-400"></i>
+                                <span>Zum Ranking</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ANSICHT 2: VOLLSTÄNDIGES LIVE-RANKING & ÜBERSICHT (ALLE LEVEL)     -->
+        <!-- ================================================================= -->
+        <section id="view-ranking" class="hidden space-y-5 animate-entry">
+            
+            <!-- Info-Banner zur Transparenz der Bewertungen -->
+            <div class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-l-gold-500">
+                <div class="text-xs sm:text-sm text-slate-300">
+                    <strong class="text-white">Alle Teilnehmer auf einen Blick:</strong> Hier findest du Profis, Fortgeschrittene und Einsteiger. Die Start-Werte basieren auf Community-Richtwerten und ändern sich live durch jede abgegebene Bewertung.
+                </div>
+                <button onclick="switchTab('add')" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-arena-950 font-bold text-xs whitespace-nowrap self-start sm:self-center transition">
+                    + Eigenes Video einreichen
+                </button>
+            </div>
+
+            <!-- Filter-Pills (Alle, Elite, Fortgeschritten, Anfänger) + Suche & Sortierung -->
+            <div class="space-y-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="setLevelFilter('all')" id="filter-all" class="level-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-gold-500 text-arena-950 whitespace-nowrap transition">
+                        Alle (<span id="count-all">0</span>)
+                    </button>
+                    <button onclick="setLevelFilter('Elite')" id="filter-Elite" class="level-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-arena-800 text-slate-300 hover:text-white border border-white/10 whitespace-nowrap transition">
+                        👑 Elite & Champions
+                    </button>
+                    <button onclick="setLevelFilter('Fortgeschritten')" id="filter-Fortgeschritten" class="level-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-arena-800 text-slate-300 hover:text-white border border-white/10 whitespace-nowrap transition">
+                        ⭐ Fortgeschritten
+                    </button>
+                    <button onclick="setLevelFilter('Anfänger')" id="filter-Anfänger" class="level-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-arena-800 text-slate-300 hover:text-white border border-white/10 whitespace-nowrap transition">
+                        🌱 Anfänger & Einsteiger
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div class="sm:col-span-7 relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="rankingSearchInput" oninput="renderRankingList()" placeholder="Name, Land oder Disziplin suchen..."
+                            class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-arena-900 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div class="sm:col-span-5">
+                        <select id="rankingSortSelect" onchange="renderRankingList()" class="w-full px-3.5 py-2.5 rounded-xl bg-arena-900 border border-white/10 text-sm font-semibold text-white focus:outline-none focus:border-gold-500">
+                            <option value="overall">Sortieren: Beste Gesamtwertung</option>
+                            <option value="c0">1. Sprungtechnik & Höhe</option>
+                            <option value="c1">2. Gangarten & Rhythmus</option>
+                            <option value="c2">3. Pferde-Haltung & Zügelführung</option>
+                            <option value="c3">4. Ausdruck & Eleganz</option>
+                            <option value="c4">5. Kreativität & Kür</option>
+                            <option value="lowest">Niedrigste Wertung (Einsteiger zuerst)</option>
+                            <option value="votes">Meiste Bewertungen</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top-3 Sieger-Podium (Kompakt & Responsive) -->
+            <div id="podiumContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- Dynamisch befüllt -->
+            </div>
+
+            <!-- Komplette Rangliste (Alle Einträge ohne 5er-Limit) -->
+            <div id="fullRankingContainer" class="space-y-3">
+                <!-- Dynamisch befüllt -->
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ANSICHT 3: SEHR EINFACHES FORMULAR ZUM HINZUFÜGEN                 -->
+        <!-- ================================================================= -->
+        <section id="view-add" class="hidden max-w-2xl mx-auto animate-entry">
+            <div class="glass-panel rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-xl">
+                <div class="flex items-center gap-3 mb-5 pb-4 border-b border-white/10">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-plus"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-lg sm:text-xl font-extrabold text-white">Hobbyhorser & YouTube-Video hinzufügen</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">Einfach Name und YouTube-Link einfügen – das Vorschaubild wird automatisch geladen!</p>
+                    </div>
+                </div>
+
+                <form id="quickAddForm" onsubmit="handleCreateAthlete(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">1. Name / YouTube-Kanal *</label>
+                        <input type="text" id="addName" required placeholder="z.B. KHT Sternenstaub oder Mia Hobbyhorsing"
+                            class="w-full px-4 py-3 rounded-xl bg-arena-950 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">2. YouTube-Video-Link *</label>
+                        <input type="url" id="addYoutubeUrl" required oninput="previewAddYoutubeThumbnail()" placeholder="https://www.youtube.com/watch?v=... oder https://youtu.be/..."
+                            class="w-full px-4 py-3 rounded-xl bg-arena-950 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                        <p class="text-[11px] text-slate-400 mt-1">Tipp: Wenn du einen direkten Video-Link einfügst, wird das Video sofort im Judge-Spiel eingebettet.</p>
+                    </div>
+
+                    <!-- Automatische Thumbnail-Vorschau -->
+                    <div id="addThumbPreviewBox" class="hidden p-3 rounded-2xl bg-arena-900 border border-emerald-500/30 flex items-center gap-3">
+                        <img id="addThumbPreviewImg" src="" alt="Vorschau" class="w-20 h-14 rounded-lg object-cover bg-black shrink-0">
+                        <div class="text-xs">
+                            <div class="font-bold text-emerald-400"><i class="fa-solid fa-circle-check"></i> YouTube-Video erkannt!</div>
+                            <div class="text-slate-400">Das Vorschaubild wird automatisch übernommen.</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">3. Erfahrungs-Level</label>
+                            <select id="addLevel" class="w-full px-4 py-3 rounded-xl bg-arena-950 border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-400">
+                                <option value="Elite">👑 Elite / Turnier-Profi</option>
+                                <option value="Fortgeschritten" selected>⭐ Fortgeschritten</option>
+                                <option value="Anfänger">🌱 Anfänger / Einsteiger</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">4. Disziplin</label>
+                            <select id="addSpecialty" class="w-full px-4 py-3 rounded-xl bg-arena-950 border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-400">
+                                <option value="Springen & Parcours">Springen & Parcours</option>
+                                <option value="Dressur & Kür">Dressur & Kür</option>
+                                <option value="Allround & Gelände">Allround & Gelände</option>
+                                <option value="Erste Sprünge & Training">Erste Sprünge & Training</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Land (optional)</label>
+                            <input type="text" id="addCountry" value="🇩🇪 Deutschland"
+                                class="w-full px-4 py-3 rounded-xl bg-arena-950 border border-white/15 text-sm text-white focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Eigenes Bild-URL (optional)</label>
+                            <input type="url" id="addImageUrl" placeholder="Leer lassen für YouTube-Bild"
+                                class="w-full px-4 py-3 rounded-xl bg-arena-950 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Kurze Info zum Ritt (optional)</label>
+                        <input type="text" id="addBio" placeholder="z.B. 110cm Mächtigkeitsspringen oder erste Dressur-Kür"
+                            class="w-full px-4 py-3 rounded-xl bg-arena-950 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                    </div>
+
+                    <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                        <button type="submit" id="quickAddSubmitBtn" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-arena-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Jetzt speichern & ins Ranking aufnehmen</span>
+                        </button>
+                        <button type="button" onclick="switchTab('game')" class="py-3.5 px-4 rounded-2xl bg-arena-800 hover:bg-arena-700 text-slate-300 font-bold text-sm transition">
+                            Abbrechen
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: DIREKT IM RANKING VIDEO ANSEHEN & BEWERTEN                     -->
+    <!-- ===================================================================== -->
+    <div id="rateModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+        <div class="bg-arena-900 border border-white/15 rounded-2xl sm:rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto animate-entry">
+            <!-- Modal Top -->
+            <div class="px-4 py-3 bg-arena-950 border-b border-white/10 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="modalAthleteImg" src="" alt="" class="w-10 h-10 rounded-xl object-cover border border-white/15 shrink-0">
+                    <div class="min-w-0">
+                        <h3 id="modalAthleteName" class="font-display font-extrabold text-base text-white truncate">Name</h3>
+                        <p id="modalAthleteSub" class="text-[11px] text-slate-400 truncate">Video ansehen & bewerten</p>
+                    </div>
+                </div>
+                <button onclick="closeRateModal()" class="w-9 h-9 rounded-xl bg-arena-800 hover:bg-arena-700 text-slate-300 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable auf kleinen Screens) -->
+            <div class="p-3.5 sm:p-5 max-h-[80vh] overflow-y-auto space-y-4">
+                <!-- Eingebettetes YouTube-Video im Modal -->
+                <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-white/10">
+                    <iframe id="modalYoutubeIframe" class="w-full h-full border-0" src="" allowfullscreen></iframe>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Bewertung (1–10 Sterne):</span>
+                    <div class="px-2.5 py-1 rounded-lg bg-gold-500/15 border border-gold-500/30 text-xs font-extrabold text-gold-400">
+                        Dein Schnitt: <span id="modalLiveAvg">8.0</span> / 10
+                    </div>
+                </div>
+
+                <!-- Die 5 Kriterien im 2x5 Mobile-Safe Grid -->
+                <div id="modalCriteriaInputs" class="space-y-2.5">
+                    <!-- Dynamisch befüllt -->
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-4 py-3 bg-arena-950 border-t border-white/10 flex items-center justify-between gap-2">
+                <a id="modalYoutubeExternal" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-400 hover:text-white underline">
+                    Auf YouTube öffnen ↗
+                </a>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeRateModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5">
+                        Schließen
+                    </button>
+                    <button id="modalSubmitBtn" onclick="submitModalRating()" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-arena-950 font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-star"></i>
+                        <span>Bewertung speichern</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none w-[92vw] max-w-md">
+        <div class="bg-arena-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-emerald-500/40 flex items-center gap-3 text-xs sm:text-sm font-semibold">
+            <i class="fa-solid fa-circle-check text-emerald-400 text-base shrink-0"></i>
+            <span id="toastText" class="truncate">Erfolgreich gespeichert!</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT & FIREBASE FIRESTORE PERSISTENZ                            -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, updateDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Exakt die 5 wichtigsten Kriterien
+        const CRITERIA = [
+            { id: 'c0', name: 'Sprungtechnik & Höhe', short: 'Sprung', desc: 'Absprung, Beintechnik, Landung & Hindernishöhe' },
+            { id: 'c1', name: 'Gangarten & Rhythmus', short: 'Gangarten', desc: 'Taktklarheit in Schritt, Trab, Galopp & Wechseln' },
+            { id: 'c2', name: 'Pferde-Haltung & Zügelführung', short: 'Haltung', desc: 'Ruhige Führung des Pferdes & Körperspannung' },
+            { id: 'c3', name: 'Ausdruck & Eleganz', short: 'Ausdruck', desc: 'Harmonie, Ausstrahlung & sportliche Präsenz' },
+            { id: 'c4', name: 'Kreativität & Kür', short: 'Kreativität', desc: 'Choreografie, Schwierigkeit & Video-Gestaltung' }
+        ];
+
+        // 16 abwechslungsreiche Hobbyhorser (von Elite-Champions bis zu Anfängern)
+        // Mit direkten YouTube-Search-Embeds / Video-Links, damit jedes Video direkt im Player abspielbar ist
+        const SEED_ATHLETES = [
+            {
+                id: 'alisa-aarniomaki',
+                name: 'Alisa Aarniomäki',
+                country: '🇫🇮 Finnland',
+                level: 'Elite',
+                specialty: 'Springen & Mächtigkeit',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Alisa+Aarniomaki+Hobbyhorsing+jumping',
+                searchQuery: 'Alisa Aarniomaki Hobbyhorsing jumping',
+                bio: 'Internationale Hobbyhorsing-Pionierin mit enormer Sprungkraft und sauberer Technik über hohe Oxer.',
+                avatarColors: ['#F59E0B', '#1E293B'],
+                scores: [9.6, 9.2, 9.4, 9.5, 9.3],
+                votesCount: 48
+            },
+            {
+                id: 'kht-lumia',
+                name: 'KHT Lumia',
+                country: '🇫🇮 Finnland',
+                level: 'Elite',
+                specialty: 'Dressur & Kür',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=KHT+Lumia+Hobbyhorse+dressage',
+                searchQuery: 'KHT Lumia Hobbyhorse dressage',
+                bio: 'Bekannt für hochpräzise Dressur-Lektionen, fliegende Galoppwechsel und elegante Zügelführung.',
+                avatarColors: ['#10B981', '#0F172A'],
+                scores: [8.9, 9.7, 9.6, 9.5, 9.4],
+                votesCount: 41
+            },
+            {
+                id: 'kht-sinivuokko',
+                name: 'KHT Sinivuokko',
+                country: '🇫🇮 Finnland',
+                level: 'Elite',
+                specialty: 'Springen & Vielseitigkeit',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Finnish+Hobbyhorse+Championships+showjumping',
+                searchQuery: 'Finnish Hobbyhorse Championships showjumping',
+                bio: 'Schnelle Turnier-Ritte bei den finnischen Meisterschaften mit exzellentem Rhythmus.',
+                avatarColors: ['#3B82F6', '#1E1B4B'],
+                scores: [9.3, 9.0, 9.1, 9.0, 8.9],
+                votesCount: 35
+            },
+            {
+                id: 'kht-karamelli',
+                name: 'KHT Karamelli',
+                country: '🇩🇪 Deutschland',
+                level: 'Elite',
+                specialty: 'Allround & Gelände',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Deutsche+Meisterschaft+Hobbyhorsing+Springen',
+                searchQuery: 'Deutsche Meisterschaft Hobbyhorsing Springen',
+                bio: 'Top-Athletin aus Deutschland mit kreativen Gelände-Parcours und ausdrucksstarkem Galopp.',
+                avatarColors: ['#EC4899', '#1F2937'],
+                scores: [9.0, 8.9, 9.0, 9.1, 9.3],
+                votesCount: 32
+            },
+            {
+                id: 'kht-kuunlilja',
+                name: 'KHT Kuunlilja',
+                country: '🇸🇪 Schweden',
+                level: 'Elite',
+                specialty: 'Dressur & Kür',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+freestyle+dressage+competition',
+                searchQuery: 'Hobbyhorsing freestyle dressage competition',
+                bio: 'Ausdrucksstarke Musik-Küren mit extrem ruhiger Handhaltung und harmonischen Übergängen.',
+                avatarColors: ['#8B5CF6', '#111827'],
+                scores: [8.4, 9.2, 9.3, 9.4, 9.1],
+                votesCount: 28
+            },
+            {
+                id: 'kht-nordstern',
+                name: 'KHT Nordstern',
+                country: '🇩🇪 Deutschland',
+                level: 'Fortgeschritten',
+                specialty: 'Springen & Parcours',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+Turnier+Springen+80cm+90cm',
+                searchQuery: 'Hobbyhorsing Turnier Springen 80cm 90cm',
+                bio: 'Sicherer Stil im 80–90cm Parcours mit sauberem Absprung, arbeitet noch an engeren Wendungen.',
+                avatarColors: ['#06B6D4', '#0F172A'],
+                scores: [8.2, 7.8, 7.9, 8.0, 7.7],
+                votesCount: 24
+            },
+            {
+                id: 'kht-pihlaja',
+                name: 'KHT Pihlaja',
+                country: '🇫🇮 Finnland',
+                level: 'Fortgeschritten',
+                specialty: 'Allround & Trail',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorse+cross+country+training',
+                searchQuery: 'Hobbyhorse cross country training',
+                bio: 'Abwechslungsreiche Wald- und Geländevideos mit soliden Gangarten und schönen Naturhindernissen.',
+                avatarColors: ['#14B8A6', '#1E293B'],
+                scores: [7.6, 7.9, 7.7, 7.8, 8.3],
+                votesCount: 21
+            },
+            {
+                id: 'kht-silbermond',
+                name: 'KHT Silbermond',
+                country: '🇦🇹 Österreich',
+                level: 'Fortgeschritten',
+                specialty: 'Dressur & Kür',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+Dressur+Training+Anleitung',
+                searchQuery: 'Hobbyhorsing Dressur Training Anleitung',
+                bio: 'Saubere Trab- und Galopp-Touren, gute Körperspannung, gelegentlich noch kleine Taktfehler.',
+                avatarColors: ['#6366F1', '#1E1B4B'],
+                scores: [7.0, 8.1, 8.2, 8.0, 7.6],
+                votesCount: 19
+            },
+            {
+                id: 'kht-helmi',
+                name: 'KHT Helmi',
+                country: '🇨🇭 Schweiz',
+                level: 'Fortgeschritten',
+                specialty: 'Springen & Stechen',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+showjumping+round',
+                searchQuery: 'Hobbyhorsing showjumping round',
+                bio: 'Flotte Ritte mit viel Energie und Ehrgeiz, Zügelführung wird im Tempo manchmal etwas unruhig.',
+                avatarColors: ['#F97316', '#1F2937'],
+                scores: [7.9, 7.3, 7.1, 7.5, 7.4],
+                votesCount: 17
+            },
+            {
+                id: 'kht-mustikka',
+                name: 'KHT Mustikka',
+                country: '🇩🇪 Deutschland',
+                level: 'Fortgeschritten',
+                specialty: 'Kreativität & Kür',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+Kuer+Musik+Turnier',
+                searchQuery: 'Hobbyhorsing Kuer Musik Turnier',
+                bio: 'Tolle Ideen bei Kostümen und Parcours-Aufbau, solide Grundtechnik in allen drei Gangarten.',
+                avatarColors: ['#A855F7', '#111827'],
+                scores: [7.1, 7.4, 7.3, 7.6, 8.4],
+                votesCount: 16
+            },
+            {
+                id: 'kht-tahti',
+                name: 'KHT Tähti',
+                country: '🇩🇪 Deutschland',
+                level: 'Fortgeschritten',
+                specialty: 'Springen & Stil',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+Stilspringen+Turnier',
+                searchQuery: 'Hobbyhorsing Stilspringen Turnier',
+                bio: 'Ordentliche Beintechnik über Steilsprüngen, gutes Auge für den richtigen Absprungpunkt.',
+                avatarColors: ['#EAB308', '#1E293B'],
+                scores: [7.5, 7.0, 7.2, 7.1, 6.9],
+                votesCount: 14
+            },
+            {
+                id: 'kht-tuuli',
+                name: 'KHT Tuuli (Einsteiger)',
+                country: '🇩🇪 Deutschland',
+                level: 'Anfänger',
+                specialty: 'Erste Turniere',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+Anfaenger+erste+Spruenge',
+                searchQuery: 'Hobbyhorsing Anfaenger erste Spruenge',
+                bio: 'Seit 6 Monaten dabei: Meistert bereits 50–60cm Sprünge mit viel Freude, arbeitet am Galopprhythmus.',
+                avatarColors: ['#22C55E', '#14532D'],
+                scores: [6.1, 5.8, 6.0, 6.4, 6.2],
+                votesCount: 15
+            },
+            {
+                id: 'kht-lumi',
+                name: 'KHT Lumi & Cookie',
+                country: '🇦🇹 Österreich',
+                level: 'Anfänger',
+                specialty: 'Garten-Training',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+Training+im+Garten',
+                searchQuery: 'Hobbyhorsing Training im Garten',
+                bio: 'Sympathische Trainingsvideos aus dem eigenen Garten – der Stock wackelt im Galopp noch etwas.',
+                avatarColors: ['#38BDF8', '#0C4A6E'],
+                scores: [5.5, 5.4, 5.2, 5.9, 6.0],
+                votesCount: 13
+            },
+            {
+                id: 'kht-pilvi',
+                name: 'KHT Pilvi Junior',
+                country: '🇩🇪 Deutschland',
+                level: 'Anfänger',
+                specialty: 'Basis-Gangarten',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorsing+lernen+Schritt+Trab+Galopp',
+                searchQuery: 'Hobbyhorsing lernen Schritt Trab Galopp',
+                bio: 'Lernt gerade den Unterschied zwischen Links- und Rechtsgalopp. Sehr motiviert und kreativ!',
+                avatarColors: ['#FB7185', '#4C0519'],
+                scores: [4.9, 5.1, 5.0, 5.5, 5.8],
+                votesCount: 11
+            },
+            {
+                id: 'kht-ruska',
+                name: 'KHT Ruska Starter',
+                country: '🇩🇪 Deutschland',
+                level: 'Anfänger',
+                specialty: 'Erste Versuche',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=My+first+hobbyhorse+video+jumping',
+                searchQuery: 'My first hobbyhorse video jumping',
+                bio: 'Allererstes eigenes Hobbyhorse-Video! Noch etwas unsicher beim Absprung, aber toller Einsatz.',
+                avatarColors: ['#94A3B8', '#1E293B'],
+                scores: [4.2, 4.4, 4.1, 4.8, 4.6],
+                votesCount: 10
+            },
+            {
+                id: 'kht-aamu',
+                name: 'KHT Aamu Rookie',
+                country: '🇨🇭 Schweiz',
+                level: 'Anfänger',
+                specialty: 'Einsteiger-Parcours',
+                youtubeUrl: 'https://www.youtube.com/results?search_query=Hobbyhorse+beginner+jumping+fail+training',
+                searchQuery: 'Hobbyhorse beginner jumping training',
+                bio: 'Blutiger Anfänger mit selbstgebautem Steckenpferd – zeigt ehrlich die ersten Trainingsschritte.',
+                avatarColors: ['#F472B6', '#3B0764'],
+                scores: [3.8, 4.0, 3.7, 4.3, 4.5],
+                votesCount: 9
+            }
+        ];
+
+        // App-Status
+        let athletes = [];
+        let currentTab = 'game';
+        let currentLevelFilter = 'all';
+        let gameCurrentAthlete = null;
+        let gameScoresInput = [7, 7, 7, 7, 7];
+        let gamePlayedIds = [];
+        let gameStats = { played: 0, totalAccuracy: 0 };
+
+        let modalAthleteId = null;
+        let modalScoresInput = [8, 8, 8, 8, 8];
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isCloudReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'hobbyhorse-arena-v2';
+
+        // =====================================================================
+        // HILFSFUNKTIONEN (AVATARE, YOUTUBE EMBEDS, BERECHNUNGEN)
+        // =====================================================================
+        function createAvatarSvg(name, colors = ['#F59E0B', '#1E293B']) {
+            const initials = (name || 'HH').replace(/[^a-zA-Z0-9]/g, '').substring(0, 2).toUpperCase() || 'HH';
+            const c1 = colors[0] || '#F59E0B';
+            const c2 = colors[1] || '#1E293B';
+            const svg = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+                <defs>
+                    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="${c1}"/>
+                        <stop offset="100%" stop-color="${c2}"/>
+                    </linearGradient>
+                </defs>
+                <rect width="160" height="160" rx="28" fill="url(#bg)"/>
+                <path d="M96 32 L106 18 L112 36 C120 43 125 55 121 66 L115 84 C111 90 103 92 98 87 L90 77 L77 98 L74 138 L62 138 L66 91 C58 81 58 64 67 51 C75 40 86 34 96 32 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+                <text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, sans-serif" font-weight="800" font-size="48" fill="#FFFFFF">${initials}</text>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
+        }
+
+        function extractYouTubeId(url) {
+            if (!url) return null;
+            const match = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+            return match ? match[1] : null;
+        }
+
+        function getEmbedUrlForAthlete(athlete) {
+            const directId = athlete.videoId || extractYouTubeId(athlete.youtubeUrl);
+            if (directId) {
+                return `https://www.youtube-nocookie.com/embed/${directId}?rel=0&modestbranding=1`;
+            }
+            const q = encodeURIComponent(athlete.searchQuery || (athlete.name + ' Hobbyhorsing'));
+            return `https://www.youtube-nocookie.com/embed?listType=search&list=${q}`;
+        }
+
+        function getAthleteImage(athlete) {
+            if (athlete.imageUrl && athlete.imageUrl.trim() !== '') return athlete.imageUrl;
+            const directId = athlete.videoId || extractYouTubeId(athlete.youtubeUrl);
+            if (directId) return `https://img.youtube.com/vi/${directId}/hqdefault.jpg`;
+            return createAvatarSvg(athlete.name, athlete.avatarColors);
+        }
+
+        function getOverall(athlete) {
+            if (!athlete.scores || !athlete.scores.length) return 0;
+            return athlete.scores.reduce((a, b) => a + Number(b), 0) / athlete.scores.length;
+        }
+
+        function getLevelBadgeHtml(level) {
+            if (level === 'Elite') {
+                return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-gold-500/20 text-gold-400 border border-gold-500/30">👑 Elite</span>`;
+            }
+            if (level === 'Anfänger') {
+                return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-sky-500/20 text-sky-300 border border-sky-500/30">🌱 Anfänger</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">⭐ Fortgeschritten</span>`;
+        }
+
+        // =====================================================================
+        // FIREBASE FIRESTORE INITIALISIERUNG & ECHTZEIT-SYNC
+        // =====================================================================
+        async function initStorage() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    currentUser = auth.currentUser;
+                    isCloudReady = true;
+
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'arena_athletes');
+                    const existing = await getDocs(colRef);
+
+                    if (existing.empty) {
+                        for (const item of SEED_ATHLETES) {
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'arena_athletes', item.id), item);
+                        }
+                    }
+
+                    onSnapshot(colRef, (snapshot) => {
+                        const list = [];
+                        snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
+                        athletes = list.length > 0 ? list : [...SEED_ATHLETES];
+                        onDataUpdated();
+                    }, () => {
+                        useLocalFallback();
+                    });
+                } else {
+                    useLocalFallback();
+                }
+            } catch (e) {
+                useLocalFallback();
+            }
+        }
+
+        function useLocalFallback() {
+            isCloudReady = false;
+            document.getElementById('dbStatusText').textContent = 'Direkt-Modus';
+            athletes = [...SEED_ATHLETES];
+            onDataUpdated();
+        }
+
+        function onDataUpdated() {
+            document.getElementById('navTotalCount').textContent = athletes.length;
+            document.getElementById('count-all').textContent = athletes.length;
+            renderQuickRoster();
+            renderRankingList();
+
+            if (!gameCurrentAthlete) {
+                loadNextGameAthlete(false);
+            } else {
+                const updated = athletes.find(a => a.id === gameCurrentAthlete.id);
+                if (updated) gameCurrentAthlete = updated;
+            }
+        }
+
+        // =====================================================================
+        // TAB NAVIGATION
+        // =====================================================================
+        window.switchTab = function(tabName) {
+            currentTab = tabName;
+            ['game', 'ranking', 'add'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition bg-gradient-to-r from-gold-500 to-gold-600 text-arena-950 shadow-md';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition text-slate-300 hover:text-white hover:bg-white/5';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // =====================================================================
+        // SPIEL-MODUS: JUDGE CHALLENGE (VIDEO + 5x 1-10 STERNE + VERGLEICH)
+        // =====================================================================
+        window.loadNextGameAthlete = function(isSkip = false) {
+            if (athletes.length === 0) return;
+
+            let pool = athletes.filter(a => !gamePlayedIds.includes(a.id));
+            if (pool.length === 0) {
+                gamePlayedIds = [];
+                pool = [...athletes];
+            }
+            if (isSkip && gameCurrentAthlete && pool.length > 1) {
+                pool = pool.filter(a => a.id !== gameCurrentAthlete.id);
+            }
+
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            selectGameAthlete(chosen.id);
+        };
+
+        window.selectGameAthlete = function(athleteId) {
+            const athlete = athletes.find(a => a.id === athleteId);
+            if (!athlete) return;
+
+            gameCurrentAthlete = athlete;
+            gameScoresInput = [7, 7, 7, 7, 7];
+
+            // UI befüllen
+            const imgEl = document.getElementById('gameAthleteImg');
+            imgEl.src = getAthleteImage(athlete);
+            imgEl.onerror = () => { imgEl.src = createAvatarSvg(athlete.name, athlete.avatarColors); };
+
+            document.getElementById('gameAthleteName').textContent = athlete.name;
+            document.getElementById('gameAthleteLevelBadge').outerHTML = `<span id="gameAthleteLevelBadge">${getLevelBadgeHtml(athlete.level)}</span>`;
+            document.getElementById('gameAthleteCountry').textContent = athlete.country || 'International';
+            document.getElementById('gameAthleteSpecialty').textContent = athlete.specialty || 'Allround';
+            document.getElementById('gameAthleteBio').textContent = athlete.bio || '';
+            document.getElementById('gameYoutubeExternal').href = athlete.youtubeUrl;
+            document.getElementById('gameYoutubeDirectFallback').href = athlete.youtubeUrl;
+
+            // YouTube Player direkt einbetten
+            document.getElementById('gameYoutubeIframe').src = getEmbedUrlForAthlete(athlete);
+
+            // Bewertungskarte anzeigen, Ergebniskarte ausblenden
+            document.getElementById('gameRatingCard').classList.remove('hidden');
+            document.getElementById('gameResultCard').classList.add('hidden');
+
+            renderStarGrid('gameCriteriaInputs', gameScoresInput, 'setGameStar');
+            updateGameLiveAvg();
+            renderQuickRoster();
+        };
+
+        function renderQuickRoster() {
+            const container = document.getElementById('gameQuickRoster');
+            if (!container) return;
+            container.innerHTML = athletes.map(a => {
+                const isSelected = gameCurrentAthlete && gameCurrentAthlete.id === a.id;
+                const borderCls = isSelected ? 'border-gold-400 bg-gold-500/15 text-white' : 'border-white/10 bg-arena-900/90 text-slate-300 hover:border-white/25';
+                return `
+                    <button onclick="selectGameAthlete('${a.id}')" class="px-2.5 py-1.5 rounded-xl border ${borderCls} text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+                        <span>${escapeHtml(a.name)}</span>
+                        <span class="text-[10px] opacity-75">(${getOverall(a).toFixed(1)})</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Rendert 1 bis 10 Sterne als mobiles 2x5-Grid (passt garantiert auf jedes schmale Smartphone!)
+        function renderStarGrid(containerId, valuesArray, callbackName) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = CRITERIA.map((crit, idx) => {
+                const val = valuesArray[idx];
+                let buttonsHtml = '';
+                for (let s = 1; s <= 10; s++) {
+                    const active = s <= val;
+                    buttonsHtml += `
+                        <button type="button" onclick="${callbackName}(${idx}, ${s})"
+                            class="star-pill h-8 rounded-lg flex items-center justify-center gap-0.5 text-xs font-extrabold border ${active
+                                ? 'bg-gold-500/20 border-gold-500/60 text-gold-400'
+                                : 'bg-arena-950/90 border-white/10 text-slate-500 hover:text-slate-300'}">
+                            <span>${s}</span>
+                            <i class="fa-solid fa-star text-[9px]"></i>
+                        </button>
+                    `;
+                }
+                return `
+                    <div class="p-3 rounded-2xl bg-arena-900/85 border border-white/10">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="min-w-0">
+                                <div class="text-xs sm:text-sm font-bold text-white truncate">${idx + 1}. ${crit.name}</div>
+                                <div class="text-[11px] text-slate-400 truncate">${crit.desc}</div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg bg-gold-500 text-arena-950 text-xs font-extrabold shrink-0">
+                                ${val}/10
+                            </span>
+                        </div>
+                        <!-- 5 Spalten x 2 Reihen = 10 Sterne ohne horizontales Überlaufen! -->
+                        <div class="grid grid-cols-5 gap-1.5">
+                            ${buttonsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.setGameStar = function(critIdx, value) {
+            gameScoresInput[critIdx] = value;
+            renderStarGrid('gameCriteriaInputs', gameScoresInput, 'setGameStar');
+            updateGameLiveAvg();
+        };
+
+        function updateGameLiveAvg() {
+            const avg = gameScoresInput.reduce((a, b) => a + b, 0) / CRITERIA.length;
+            document.getElementById('gameLiveAvg').textContent = avg.toFixed(1);
+        }
+
+        // Bewertet & vergleicht mit dem bestehenden Community-Schnitt
+        window.submitGameJudgment = async function() {
+            if (!gameCurrentAthlete) return;
+            const athlete = gameCurrentAthlete;
+
+            const btn = document.getElementById('gameSubmitBtn');
+            btn.disabled = true;
+
+            // Vergleich gegen den vorherigen Community-Durchschnitt berechnen
+            const prevCommunityScores = [...athlete.scores];
+            const prevCommOverall = getOverall(athlete);
+            const userOverall = gameScoresInput.reduce((a, b) => a + b, 0) / CRITERIA.length;
+
+            // Abweichung berechnen (0 bis 9 Punkte max pro Kriterium)
+            let totalDiff = 0;
+            CRITERIA.forEach((_, idx) => {
+                totalDiff += Math.abs(gameScoresInput[idx] - Number(prevCommunityScores[idx]));
+            });
+            const avgDiff = totalDiff / CRITERIA.length;
+            const accuracy = Math.max(0, Math.min(100, Math.round(100 - (avgDiff * 11))));
+
+            // Neue gewichtete Bewertung in Datenbank speichern
+            await saveNewVoteToAthlete(athlete, gameScoresInput);
+
+            // Spiel-Statistik aktualisieren
+            if (!gamePlayedIds.includes(athlete.id)) {
+                gamePlayedIds.push(athlete.id);
+            }
+            gameStats.played += 1;
+            gameStats.totalAccuracy += accuracy;
+            document.getElementById('gamePlayedCount').textContent = gameStats.played;
+            document.getElementById('gameAvgAccuracy').textContent = Math.round(gameStats.totalAccuracy / gameStats.played) + '%';
+
+            // Auswertungs-UI füllen
+            document.getElementById('resultMatchPercent').textContent = accuracy;
+            document.getElementById('resultUserOverall').textContent = userOverall.toFixed(1);
+            document.getElementById('resultCommOverall').textContent = prevCommOverall.toFixed(1);
+
+            let badgeTitle = 'Solides Urteil!';
+            if (accuracy >= 92) badgeTitle = '🏆 Meister-Richter!';
+            else if (accuracy >= 80) badgeTitle = '🎯 Sehr gutes Auge!';
+            else if (accuracy >= 65) badgeTitle = '⚖️ Eigener Stil!';
+            else badgeTitle = '🔥 Strenger / Großzügiger Richter!';
+
+            document.getElementById('resultBadgeText').textContent = badgeTitle;
+
+            const diffOverall = (userOverall - prevCommOverall).toFixed(1);
+            const diffText = diffOverall > 0 ? `+${diffOverall} höher` : (diffOverall < 0 ? `${diffOverall} tiefer` : 'exakt gleich');
+            document.getElementById('resultSummaryText').textContent = `Du lagst im Schnitt ${diffText} als die Community. Deine Stimme wurde live ins Ranking gezählt!`;
+
+            const breakdownEl = document.getElementById('resultCriteriaBreakdown');
+            breakdownEl.innerHTML = CRITERIA.map((crit, idx) => {
+                const uVal = gameScoresInput[idx];
+                const cVal = Number(prevCommunityScores[idx]).toFixed(1);
+                return `
+                    <div class="p-2.5 rounded-xl bg-arena-900 border border-white/10">
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                            <span class="font-bold text-slate-200 truncate pr-2">${crit.short}</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-gold-400 font-extrabold">Du: ${uVal}</span>
+                                <span class="text-slate-500">|</span>
+                                <span class="text-emerald-400 font-extrabold">Schnitt: ${cVal}</span>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="w-full h-1.5 bg-arena-950 rounded-full overflow-hidden">
+                                <div class="h-full bg-gold-400 rounded-full" style="width: ${uVal * 10}%"></div>
+                            </div>
+                            <div class="w-full h-1.5 bg-arena-950 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-400 rounded-full" style="width: ${Number(cVal) * 10}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('gameRatingCard').classList.add('hidden');
+            document.getElementById('gameResultCard').classList.remove('hidden');
+            btn.disabled = false;
+            showToast(`Bewertung für ${athlete.name} gespeichert!`);
+        };
+
+        async function saveNewVoteToAthlete(athlete, newRatingArray) {
+            const oldVotes = Number(athlete.votesCount || 1);
+            const newVotes = oldVotes + 1;
+            const updatedScores = CRITERIA.map((_, idx) => {
+                const oldVal = Number(athlete.scores?.[idx] || 5);
+                const addVal = Number(newRatingArray[idx]);
+                return Math.round((((oldVal * oldVotes) + addVal) / newVotes) * 100) / 100;
+            });
+
+            athlete.scores = updatedScores;
+            athlete.votesCount = newVotes;
+
+            if (isCloudReady && db && currentUser) {
+                try {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'arena_athletes', athlete.id);
+                    await updateDoc(ref, {
+                        scores: updatedScores,
+                        votesCount: newVotes
+                    });
+                } catch (e) {
+                    console.warn('Cloud Update Hinweis:', e);
+                }
+            }
+            renderRankingList();
+            renderQuickRoster();
+        }
+
+        // =====================================================================
+        // RANKING & ÜBERSICHT (ALLE TEILNEHMER + PODIUM + FILTER)
+        // =====================================================================
+        window.setLevelFilter = function(level) {
+            currentLevelFilter = level;
+            document.querySelectorAll('.level-filter-btn').forEach(btn => {
+                btn.className = 'level-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-arena-800 text-slate-300 hover:text-white border border-white/10 whitespace-nowrap transition';
+            });
+            const activeBtn = document.getElementById(`filter-${level}`);
+            if (activeBtn) {
+                activeBtn.className = 'level-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-gold-500 text-arena-950 whitespace-nowrap transition';
+            }
+            renderRankingList();
+        };
+
+        window.renderRankingList = function() {
+            const search = (document.getElementById('rankingSearchInput')?.value || '').toLowerCase().trim();
+            const sortBy = document.getElementById('rankingSortSelect')?.value || 'overall';
+
+            let list = athletes.filter(a => {
+                const matchesLevel = currentLevelFilter === 'all' || a.level === currentLevelFilter;
+                const matchesSearch = (a.name || '').toLowerCase().includes(search) ||
+                                      (a.country || '').toLowerCase().includes(search) ||
+                                      (a.specialty || '').toLowerCase().includes(search);
+                return matchesLevel && matchesSearch;
+            });
+
+            list.sort((a, b) => {
+                if (sortBy === 'overall') return getOverall(b) - getOverall(a);
+                if (sortBy === 'lowest') return getOverall(a) - getOverall(b);
+                if (sortBy === 'votes') return (b.votesCount || 0) - (a.votesCount || 0);
+                if (sortBy.startsWith('c')) {
+                    const idx = parseInt(sortBy.replace('c', ''), 10);
+                    return (b.scores?.[idx] || 0) - (a.scores?.[idx] || 0);
+                }
+                return 0;
+            });
+
+            // Top 3 Podium (wenn Standardsortierung aktiv & mindestens 3 Treffer)
+            const podiumEl = document.getElementById('podiumContainer');
+            if (sortBy === 'overall' && search === '' && list.length >= 3) {
+                podiumEl.classList.remove('hidden');
+                const top3 = [list[0], list[1], list[2]];
+                const medals = [
+                    { place: '1. Platz', icon: 'fa-crown', border: 'border-gold-400/60 bg-gradient-to-b from-gold-500/15 to-arena-900', badge: 'bg-gold-500 text-arena-950' },
+                    { place: '2. Platz', icon: 'fa-medal', border: 'border-slate-300/40 bg-arena-900/90', badge: 'bg-slate-300 text-arena-950' },
+                    { place: '3. Platz', icon: 'fa-award', border: 'border-amber-600/40 bg-arena-900/90', badge: 'bg-amber-600 text-white' }
+                ];
+                podiumEl.innerHTML = top3.map((item, i) => `
+                    <div class="rounded-2xl p-4 border ${medals[i].border} flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${getAthleteImage(item)}" onerror="this.src='${createAvatarSvg(item.name, item.avatarColors)}'" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/15">
+                            <div class="min-w-0">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${medals[i].badge} mb-1">
+                                    <i class="fa-solid ${medals[i].icon}"></i> ${medals[i].place}
+                                </span>
+                                <div class="font-display font-extrabold text-sm text-white truncate">${escapeHtml(item.name)}</div>
+                                <div class="text-[11px] text-slate-400 truncate">${item.country}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-xl font-extrabold text-gold-400">${getOverall(item).toFixed(2)}</div>
+                            <button onclick="openRateModal('${item.id}')" class="mt-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white transition">
+                                Bewerten
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                podiumEl.classList.add('hidden');
+            }
+
+            // Alle Einträge rendern
+            const container = document.getElementById('fullRankingContainer');
+            if (list.length === 0) {
+                container.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-sm text-slate-400">Keine Teilnehmer für diesen Filter gefunden.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map((athlete, idx) => {
+                const rank = idx + 1;
+                const overall = getOverall(athlete).toFixed(2);
+                const barsHtml = CRITERIA.map((c, cIdx) => {
+                    const val = Number(athlete.scores?.[cIdx] || 0).toFixed(1);
+                    return `
+                        <div class="bg-arena-950/80 rounded-xl p-2 border border-white/5">
+                            <div class="flex items-center justify-between text-[11px] mb-1">
+                                <span class="text-slate-400 truncate pr-1">${c.short}</span>
+                                <span class="font-extrabold text-white">${val}</span>
+                            </div>
+                            <div class="w-full h-1 bg-arena-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-400 rounded-full" style="width: ${val * 10}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                <article class="glass-panel rounded-2xl p-3.5 sm:p-5 hover:border-white/20 transition">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+                        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-arena-950 border border-white/10 text-slate-200 font-display font-extrabold text-sm sm:text-base flex items-center justify-center shrink-0">
+                                #${rank}
+                            </div>
+                            <img src="${getAthleteImage(athlete)}" onerror="this.src='${createAvatarSvg(athlete.name, athlete.avatarColors)}'" alt="${escapeHtml(athlete.name)}" class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-white/15 shrink-0 bg-arena-800">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <h3 class="font-display font-extrabold text-base sm:text-lg text-white truncate">${escapeHtml(athlete.name)}</h3>
+                                    ${getLevelBadgeHtml(athlete.level)}
+                                    <span class="text-xs text-slate-400">${escapeHtml(athlete.country || '')}</span>
+                                </div>
+                                <p class="text-xs text-slate-300 line-clamp-2 mb-2">${escapeHtml(athlete.bio || '')}</p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button onclick="openRateModal('${athlete.id}')" class="px-3 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-arena-950 text-xs font-extrabold transition inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-play"></i>
+                                        <span>Video ansehen & bewerten</span>
+                                    </button>
+                                    <button onclick="playInJudgeGame('${athlete.id}')" class="px-3 py-1.5 rounded-xl bg-arena-800 hover:bg-arena-700 text-slate-200 border border-white/10 text-xs font-bold transition inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-gamepad text-gold-400"></i>
+                                        <span>Im Judge-Spiel</span>
+                                    </button>
+                                    <a href="${escapeHtml(athlete.youtubeUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-red-600/15 hover:bg-red-600/30 text-red-400 text-xs font-bold transition inline-flex items-center gap-1">
+                                        <i class="fa-brands fa-youtube"></i>
+                                        <span>Kanal</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Rechts: Gesamtpunkte -->
+                        <div class="flex md:flex-col items-center justify-between md:justify-center gap-2 pt-2.5 md:pt-0 border-t md:border-t-0 md:border-l border-white/10 md:pl-4 shrink-0">
+                            <div class="flex items-baseline gap-1 px-3 py-1.5 rounded-xl bg-arena-950 border border-gold-500/30">
+                                <i class="fa-solid fa-star text-gold-400 text-sm mr-1"></i>
+                                <span class="text-xl sm:text-2xl font-display font-extrabold text-white">${overall}</span>
+                                <span class="text-xs text-slate-400">/10</span>
+                            </div>
+                            <span class="text-[11px] text-slate-400">${athlete.votesCount || 1} Bewertungen</span>
+                        </div>
+                    </div>
+
+                    <!-- 5 Kriterien Balken -->
+                    <div class="mt-3 pt-3 border-t border-white/5 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                        ${barsHtml}
+                    </div>
+                </article>
+                `;
+            }).join('');
+        };
+
+        window.playInJudgeGame = function(athleteId) {
+            selectGameAthlete(athleteId);
+            switchTab('game');
+        };
+
+        // =====================================================================
+        // MODAL BEWERTUNG (AUS DEM RANKING HERAUS)
+        // =====================================================================
+        window.openRateModal = function(athleteId) {
+            const athlete = athletes.find(a => a.id === athleteId);
+            if (!athlete) return;
+
+            modalAthleteId = athleteId;
+            modalScoresInput = [8, 8, 8, 8, 8];
+
+            const img = document.getElementById('modalAthleteImg');
+            img.src = getAthleteImage(athlete);
+            img.onerror = () => { img.src = createAvatarSvg(athlete.name, athlete.avatarColors); };
+
+            document.getElementById('modalAthleteName').textContent = athlete.name;
+            document.getElementById('modalAthleteSub').textContent = `${athlete.country || ''} • ${athlete.specialty || ''}`;
+            document.getElementById('modalYoutubeIframe').src = getEmbedUrlForAthlete(athlete);
+            document.getElementById('modalYoutubeExternal').href = athlete.youtubeUrl;
+
+            renderStarGrid('modalCriteriaInputs', modalScoresInput, 'setModalStar');
+            updateModalLiveAvg();
+            document.getElementById('rateModal').classList.remove('hidden');
+        };
+
+        window.closeRateModal = function() {
+            document.getElementById('rateModal').classList.add('hidden');
+            document.getElementById('modalYoutubeIframe').src = '';
+            modalAthleteId = null;
+        };
+
+        window.setModalStar = function(critIdx, value) {
+            modalScoresInput[critIdx] = value;
+            renderStarGrid('modalCriteriaInputs', modalScoresInput, 'setModalStar');
+            updateModalLiveAvg();
+        };
+
+        function updateModalLiveAvg() {
+            const avg = modalScoresInput.reduce((a, b) => a + b, 0) / CRITERIA.length;
+            document.getElementById('modalLiveAvg').textContent = avg.toFixed(1);
+        }
+
+        window.submitModalRating = async function() {
+            if (!modalAthleteId) return;
+            const athlete = athletes.find(a => a.id === modalAthleteId);
+            if (!athlete) return;
+
+            const btn = document.getElementById('modalSubmitBtn');
+            btn.disabled = true;
+            await saveNewVoteToAthlete(athlete, modalScoresInput);
+            btn.disabled = false;
+
+            closeRateModal();
+            showToast(`Bewertung für ${athlete.name} ins Ranking aufgenommen!`);
+        };
+
+        // =====================================================================
+        // NEUEN HOBBYHORSER HINZUFÜGEN (SEHR EINFACH)
+        // =====================================================================
+        window.previewAddYoutubeThumbnail = function() {
+            const url = document.getElementById('addYoutubeUrl').value.trim();
+            const vid = extractYouTubeId(url);
+            const box = document.getElementById('addThumbPreviewBox');
+            if (vid) {
+                document.getElementById('addThumbPreviewImg').src = `https://img.youtube.com/vi/${vid}/hqdefault.jpg`;
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        };
+
+        window.handleCreateAthlete = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('addName').value.trim();
+            const youtubeUrl = document.getElementById('addYoutubeUrl').value.trim();
+            const level = document.getElementById('addLevel').value;
+            const specialty = document.getElementById('addSpecialty').value;
+            const country = document.getElementById('addCountry').value.trim() || '🇩🇪 Deutschland';
+            const imageUrl = document.getElementById('addImageUrl').value.trim();
+            const bio = document.getElementById('addBio').value.trim() || `${level}-Teilnehmer (${specialty}) – jetzt im Judge-Spiel bewerten!`;
+
+            if (!name || !youtubeUrl) return;
+
+            const videoId = extractYouTubeId(youtubeUrl);
+            const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-4);
+
+            // Realistische Startbewertung passend zum gewählten Level (damit das Ranking direkt stimmt)
+            let startScores = [7.2, 7.2, 7.2, 7.2, 7.2];
+            if (level === 'Elite') startScores = [8.8, 8.8, 8.8, 8.8, 8.8];
+            if (level === 'Anfänger') startScores = [5.2, 5.2, 5.2, 5.2, 5.2];
+
+            const newEntry = {
+                id,
+                name,
+                country,
+                level,
+                specialty,
+                youtubeUrl,
+                videoId: videoId || null,
+                searchQuery: videoId ? null : `${name} Hobbyhorsing`,
+                imageUrl: imageUrl || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : ''),
+                bio,
+                avatarColors: ['#10B981', '#0F172A'],
+                scores: startScores,
+                votesCount: 1
+            };
+
+            const btn = document.getElementById('quickAddSubmitBtn');
+            btn.disabled = true;
+
+            if (isCloudReady && db && currentUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'arena_athletes', id), newEntry);
+                } catch (err) {
+                    athletes.unshift(newEntry);
+                }
+            } else {
+                athletes.unshift(newEntry);
+            }
+
+            btn.disabled = false;
+            document.getElementById('quickAddForm').reset();
+            document.getElementById('addThumbPreviewBox').classList.add('hidden');
+
+            onDataUpdated();
+            showToast(`${name} wurde hinzugefügt!`);
+            selectGameAthlete(id);
+            switchTab('game');
+        };
+
+        // =====================================================================
+        // UTILITIES
+        // =====================================================================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Start
+        window.addEventListener('DOMContentLoaded', () => {
+            initStorage();
+        });
+    </script>
+</body>
+</html>
